@@ -1,0 +1,145 @@
+@use 'modern-normalize';
+@use '@/assets/fonts/stylesheet.css';
+
+* {
+  transition: all 0.5s ease;
+  margin: 0;
+  padding: 0;
+}
+
+
+p {
+  margin: 0;
+}
+h1,
+h2,
+h3,
+h4,
+h5 {
+  margin: 0;
+  font-weight: inherit;
+}
+a {
+  text-decoration: underline;
+  color: inherit;
+
+}
+button {
+  background-color: transparent;
+  cursor: pointer;
+  border: none;
+}
+ol,
+ul {
+  margin: 0;
+  padding: 0 0 0 18px;
+}
+
+ul {
+  padding: 0;
+  list-style-type: none;
+}
+
+li {
+  padding: 0;
+}
+
+input:focus {
+  border: none;
+  outline: none;
+}
+
+// .modal {
+//   padding: 8px 12px;
+//   position: absolute;
+//   display: flex;
+//   gap: 8px;
+//   border-radius: 8px;
+//   box-shadow: 0px 5px 20px 0px #2e235e12;
+//   color: $chat-color;
+//   z-index: 1000;
+//   align-items: center;
+//   width: 171px;
+//   background-color: #fff;
+// }
+
+.fade-enter-active,
+.fade-leave-active {
+  transition: all 1s ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+  opacity: 0;
+}
+
+.fade-enter-to,
+.fade-leave-from {
+  opacity: 1;
+}
+
+.fade-chat-leave-active {
+  transition: none;
+}
+
+.fade-chat-leave-to {
+  opacity: 0;
+}
+
+.fade-chat-leave-move {
+  transition: transform 0.1s ease;
+}
+
+.fade-chat-enter-active {
+  transition: all 1.5s ease;
+  transition-delay: calc(0.1s * var(--message-index, 0));
+}
+
+.fade-chat-enter-from {
+  opacity: 0;
+}
+
+.fade-chat-enter-to {
+  opacity: 1;
+}
+
+  body{
+    background-color: orange;
+    font-family: 'Nebulas',sans-serif;
+    font-size: 20px;
+  }
+
+
+.main{
+  &-button{
+  border-radius: 8px;
+  padding: 12px 18px;
+  font-size: 20px;
+  color: #fff;
+  font-weight: bold;
+  background-color: orange;
+  &:hover{
+    background-color: orangered;
+  }
+}
+  &-avatar{
+    width: 50px;
+      height: 50px;
+      background-color: black;
+      font-weight: bold;
+      color: #fff;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      img{
+        background-size: contain;
+        max-width: 100%;
+        height: 100%;
+        width: 100%;
+        border-radius: 50%;
+
+      }
+  }
+}
