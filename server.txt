@@ -1,0 +1,11 @@
+server {
+    listen 80;
+    TournamentGenerator srspu-esports.ru;
+
+    root /var/www/vue-app;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

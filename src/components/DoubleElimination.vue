@@ -55,10 +55,10 @@ const props = defineProps({
 })
 const TournamentStore = useTournamentStore()
 const losersRounds = computed(() => {
-  if (!TournamentStore.bracket?.losersRounds) {
+  if (!TournamentStore.bracket?.losersBracket) {
     return []
   }
-  return props.getRounds(TournamentStore.bracket.losersRounds)
+  return props.getRounds(TournamentStore.bracket.losersBracket)
 })
 const winnersRounds = computed(() => {
   if (!TournamentStore.bracket?.winnersBracket) {

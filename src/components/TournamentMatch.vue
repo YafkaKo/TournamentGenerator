@@ -1,7 +1,7 @@
 <template>
   <div :class="props.match.completed ? 'tournament-match completed' : 'tournament-match'">
     <div :class="props.match.winner === 'team1' ? 'team winner' : 'team'">
-      <div v-if="props.match.team1['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
+      <div v-if="props.match && props.match.team1 && props.match.team1['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
         <img :src="props.match.team1['Прикрепите логотип команды']" alt="">
       </div>
       <div v-else class="block-item-team-avatar main-avatar">
@@ -11,7 +11,7 @@
       <span class="score">{{ props.match.score1 }}</span>
     </div>
     <div :class="props.match.winner === 'team2' ? 'team winner' : 'team'">
-      <div v-if="props.match.team2['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
+      <div v-if="props.match && props.match.team2 && props.match.team2['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
         <img :src="props.match.team2['Прикрепите логотип команды']" alt="">
       </div>
       <div v-else class="block-item-team-avatar main-avatar">

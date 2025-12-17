@@ -164,6 +164,7 @@ export class TournamentGenerator {
     matches.push(...winnersFirstRound)
 
     const losersRounds = this.generateLosersBracketStructure(teamCount, matchId)
+    console.log(losersRounds)
     matchId = losersRounds.newMatchId
 
     matches.push(...losersRounds.matches)
@@ -250,7 +251,6 @@ export class TournamentGenerator {
     matches.push(grandFinal)
 
     TournamentGenerator.advanceCompletedMatches(matches)
-
     return {
       matches,
       winnersBracket: matches.filter((m) => !m.isLosersBracket && !m.isGrandFinal),
