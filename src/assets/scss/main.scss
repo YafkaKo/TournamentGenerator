@@ -104,7 +104,7 @@ input:focus {
 }
 
   body{
-    background-color: orange;
+    background-color: var(--el-color-primary);
     font-family: 'Nebulas',sans-serif;
     font-size: 20px;
   }
@@ -117,7 +117,7 @@ input:focus {
   font-size: 20px;
   color: #fff;
   font-weight: bold;
-  background-color: orange;
+  background-color: var(--el-color-primary);
   &:hover{
     background-color: orangered;
   }

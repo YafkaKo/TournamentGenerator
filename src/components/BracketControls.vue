@@ -1,83 +1,127 @@
 <template>
   <div class="bracket-controls">
-    <label>Формат матча:</label>
-    <select @change="setFormat">
-      <option
-        v-for="format in TournamentStore.availableFormats"
-        :key="format.value"
-        :value="format.value"
+    <div class="control-group">
+      <el-text class="control-label" size="large">Формат матча:</el-text>
+      <el-select
+        v-model="selectedFormat"
+        placeholder="Выберите формат"
+        @change="setFormat"
+        size="large"
+        class="control-select"
       >
-        {{ format.label }}
-      </option>
-    </select>
+        <el-option
+          v-for="format in TournamentStore.availableFormats"
+          :key="format.value"
+          :label="format.label"
+          :value="format.value"
+        />
+      </el-select>
+    </div>
 
-    <label>Тип сетки:</label>
-    <select @change="setType">
-      <option
-        v-for="type in TournamentStore.availableBracketTypes"
-        :key="type.value"
-        :value="type.value"
+    <div class="control-group">
+      <el-text class="control-label" size="large">Тип сетки:</el-text>
+      <el-select
+        v-model="selectedType"
+        placeholder="Выберите тип"
+        @change="setType"
+        size="large"
+        class="control-select"
       >
-        {{ type.label }}
-      </option>
-    </select>
+        <el-option
+          v-for="type in TournamentStore.availableBracketTypes"
+          :key="type.value"
+          :label="type.label"
+          :value="type.value"
+        />
+      </el-select>
+    </div>
 
-    <button
+    <el-button
+      type="primary"
+      :icon="MagicStick"
       @click="TournamentStore.generateBracket"
-      :disabled="TournamentStore.isLoading"
-      class="main-button"
+      :loading="TournamentStore.isLoading"
+      size="large"
+      class="generate-button"
     >
       {{ TournamentStore.isLoading ? 'Генерация...' : 'Сгенерировать сетку' }}
-    </button>
+    </el-button>
   </div>
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
+import { MagicStick } from '@element-plus/icons-vue'
 
 const TournamentStore = useTournamentStore()
-const setFormat = (e) => {
-  TournamentStore.setFormat(e.target.value)
+
+const selectedFormat = ref('')
+const selectedType = ref('')
+
+const setFormat = (value) => {
+  TournamentStore.setFormat(value)
 }
 
-const setType = (e) => {
-  TournamentStore.setBracketType(e.target.value)
+const setType = (value) => {
+  TournamentStore.setBracketType(value)
 }
 </script>
 
 <style lang="scss" scoped>
 .bracket-controls {
   display: flex;
-  gap: 15px;
+  gap: 24px;
   align-items: center;
-  margin-bottom: 20px;
+  justify-content: center;
+  margin-bottom: 24px;
   flex-wrap: wrap;
+  padding: 16px;
+  background: #f5f7fa;
+  border-radius: 8px;
+  border: 1px solid #e4e7ed;
 }
 
-.bracket-controls label {
-  font-weight: bold;
+.control-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-.bracket-controls select {
-  padding: 5px 10px;
-  border: 1px solid #ddd;
-  border-radius: 4px;
+.control-label {
+  font-weight: 600;
+  color: #303133;
+  white-space: nowrap;
 }
 
-.bracket-controls button {
-  padding: 8px 16px;
-  background: #fff;
-  color: black;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  &:hover {
-    background: #ddd;
+.control-select {
+  width: 200px;
+}
+
+.generate-button {
+  min-width: 200px;
+}
+
+@media (max-width: 768px) {
+  .bracket-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
   }
-}
 
-.bracket-controls button:disabled {
-  background: #fff;
-  cursor: not-allowed;
+  .control-group {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .control-select {
+    width: 100%;
+  }
+
+  .generate-button {
+    margin-left: 0;
+    width: 100%;
+  }
 }
 </style>

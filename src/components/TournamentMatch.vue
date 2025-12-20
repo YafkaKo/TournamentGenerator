@@ -1,96 +1,223 @@
 <template>
-  <div :class="props.match.completed ? 'tournament-match completed' : 'tournament-match'">
-    <div :class="props.match.winner === 'team1' ? 'team winner' : 'team'">
-      <div v-if="props.match && props.match.team1 && props.match.team1['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
-        <img :src="props.match.team1['Прикрепите логотип команды']" alt="">
-      </div>
-      <div v-else class="block-item-team-avatar main-avatar">
-        {{ getTeamAvatar(props.match.team1) }}
-      </div>
-      <span class="team-name">{{ getTeamName(props.match.team1) }}</span>
-      <span class="score">{{ props.match.score1 }}</span>
-    </div>
-    <div :class="props.match.winner === 'team2' ? 'team winner' : 'team'">
-      <div v-if="props.match && props.match.team2 && props.match.team2['Прикрепите логотип команды']" class="block-item-team-avatar main-avatar">
-        <img :src="props.match.team2['Прикрепите логотип команды']" alt="">
-      </div>
-      <div v-else class="block-item-team-avatar main-avatar">
-        {{ getTeamAvatar(props.match.team2) }}
-      </div>
-      <span class="team-name">{{ getTeamName(props.match.team2) }}</span>
-      <span class="score">{{ props.match.score2 }}</span>
-    </div>
-    <button class="edit-button" v-on:click="setIsModal(true)"><img :src="editImg" alt="" /></button>
-    <div :class="!isModal ? 'modal-edit-container' : 'modal-edit-container active'">
-      <form action="" class="edit-form">
-        <div class="title-option">Участник</div>
-        <div class="title-option">Счет</div>
-        <div class="title-option">Т/п</div>
-        <select class="input-team" id="input-team" :onchange="SaveEditTeam1">
-          <option
-            :selected="team.ID === match.team1?.ID"
-            v-bind:key="team.ID"
-            v-for="team in TournamentStore.ChoicedTeams"
-            :value="team.ID"
+  <el-card
+    shadow="always"
+    :class="['match-card', props.match.completed ? 'completed' : '']"
+  >
+    <div class="match-content">
+      <!-- Команда 1 -->
+      <div
+        :class="['team-container', props.match.winner === 'team1' ? 'winner' : '']"
+        @click="handleTeamClick(props.match.team1)"
+      >
+        <div class="team-info">
+          <el-avatar
+            :size="32"
+            :src="props.match.team1?.['Прикрепите логотип команды']"
+            class="team-avatar"
           >
-            {{ team['Укажите название команды'] }}
-          </option>
-        </select>
-        <input
-          type="number"
-          min="0"
-          :max="format === 'BO1' ? 1 : 2"
-          v-model.number="editedMatch.score1"
-          class="form-input-text"
-        />
-        <input
-          type="checkbox"
-          v-model="editedMatch.team1technicalWin"
-          class="form-input-checkbox"
-          name=""
-          id=""
-        />
-        <select class="input-team" id="input-team" :onchange="SaveEditTeam2">
-          <option
-            :selected="team.ID === match.team2?.ID"
-            v-bind:key="team.ID"
-            v-for="team in TournamentStore.ChoicedTeams"
-            :value="team.ID"
+            <span v-if="!props.match.team1?.['Прикрепите логотип команды']" class="avatar-fallback">
+              {{ getTeamAvatar(props.match.team1) }}
+            </span>
+          </el-avatar>
+          <div class="team-details">
+            <div class="team-name">
+              {{ getTeamName(props.match.team1) }}
+            </div>
+            <el-tag
+              v-if="props.match.team1TechnicalWin"
+              type="warning"
+              size="small"
+              effect="plain"
+            >
+              Т/п
+            </el-tag>
+          </div>
+        </div>
+        <div class="team-score">
+          <el-text :type="props.match.winner === 'team1' ? 'success' : 'info'" size="large" tag="strong">
+            {{ props.match.score1 || 0 }}
+          </el-text>
+        </div>
+      </div>
+
+      <el-divider class="match-divider">
+        <el-icon><Trophy /></el-icon>
+      </el-divider>
+
+      <!-- Команда 2 -->
+      <div
+        :class="['team-container', props.match.winner === 'team2' ? 'winner' : '']"
+        @click="handleTeamClick(props.match.team2)"
+      >
+        <div class="team-info">
+          <el-avatar
+            :size="32"
+            :src="props.match.team2?.['Прикрепите логотип команды']"
+            class="team-avatar"
           >
-            {{ team['Укажите название команды'] }}
-          </option>
-        </select>
-        <input
-          type="number"
-          v-model.number="editedMatch.score2"
-          min="0"
-          :max="format === 'BO1' ? 1 : 2"
-          class="form-input-text"
-          name=""
-          id=""
+            <span v-if="!props.match.team2?.['Прикрепите логотип команды']" class="avatar-fallback">
+              {{ getTeamAvatar(props.match.team2) }}
+            </span>
+          </el-avatar>
+          <div class="team-details">
+            <div class="team-name">
+              {{ getTeamName(props.match.team2) }}
+            </div>
+            <el-tag
+              v-if="props.match.team2TechnicalWin"
+              type="warning"
+              size="small"
+              effect="plain"
+            >
+              Т/п
+            </el-tag>
+          </div>
+        </div>
+        <div class="team-score">
+          <el-text :type="props.match.winner === 'team2' ? 'success' : 'info'" size="large" tag="strong">
+            {{ props.match.score2 || 0 }}
+          </el-text>
+        </div>
+      </div>
+
+      <!-- Кнопка редактирования -->
+      <div class="match-actions">
+        <el-button
+          type="primary"
+          :icon="Edit"
+          circle
+          size="small"
+          @click="setIsModal(true)"
+          class="edit-button"
         />
-        <input
-          type="checkbox"
-          v-model="editedMatch.team2technicalWin"
-          class="form-input-checkbox"
-          name=""
-          id=""
-        />
-      </form>
-      <div class="edit-buttons">
-        <button class="edit-buttons-cancel main-button" v-on:click="setIsModal(false)">
-          Отменить
-        </button>
-        <button class="edit-buttons-save main-button" @click="saveMatch">Сохранить</button>
       </div>
     </div>
-  </div>
+
+    <!-- Диалог редактирования -->
+    <el-dialog
+      v-model="isModal"
+      :title="`Редактирование матча #${props.match.id}`"
+      width="500px"
+      class="redactor"
+      append-to-body
+    >
+      <el-form :model="editedMatch" label-position="top">
+        <el-row :gutter="20">
+          <el-col :span="12">
+            <div class="dialog-subtitle">Команда 1</div>
+            <el-form-item label="Выберите команду">
+              <el-select
+                v-model="editedMatch.team1Id"
+                placeholder="Выберите команду"
+                size="large"
+                class="team-select"
+                @change="handleTeam1Change"
+              >
+                <el-option
+                  v-for="team in TournamentStore.ChoicedTeams"
+                  :key="team.ID"
+                  :label="team['Укажите название команды']"
+                  :value="team.ID"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Счет">
+              <el-input-number
+                v-model="editedMatch.score1"
+                :min="0"
+                :max="maxScore"
+                controls-position="right"
+                size="large"
+                class="score-input"
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-checkbox
+                v-model="editedMatch.team1technicalWin"
+                size="large"
+                :disabled="editedMatch.team2technicalWin"
+              >
+                Техническая победа
+              </el-checkbox>
+            </el-form-item>
+          </el-col>
+
+          <el-col :span="12">
+            <div class="dialog-subtitle">Команда 2</div>
+            <el-form-item label="Выберите команду">
+              <el-select
+                v-model="editedMatch.team2Id"
+                placeholder="Выберите команду"
+                size="large"
+                class="team-select"
+                @change="handleTeam2Change"
+              >
+                <el-option
+                  v-for="team in TournamentStore.ChoicedTeams"
+                  :key="team.ID"
+                  :label="team['Укажите название команды']"
+                  :value="team.ID"
+                />
+              </el-select>
+            </el-form-item>
+            <el-form-item label="Счет">
+              <el-input-number
+                v-model="editedMatch.score2"
+                :min="0"
+                :max="maxScore"
+                controls-position="right"
+                size="large"
+                class="score-input"
+              />
+            </el-form-item>
+            <el-form-item>
+              <el-checkbox
+                v-model="editedMatch.team2technicalWin"
+                size="large"
+                :disabled="editedMatch.team1technicalWin"
+              >
+                Техническая победа
+              </el-checkbox>
+            </el-form-item>
+          </el-col>
+        </el-row>
+
+        <el-alert
+          v-if="editedMatch.team1technicalWin && editedMatch.team2technicalWin"
+          title="Ошибка"
+          type="error"
+          description="Не может быть двух технических побед одновременно!"
+          show-icon
+          class="alert-message"
+        />
+
+        <el-alert
+          v-if="showWinnerAlert"
+          title="Внимание"
+          type="warning"
+          description="При завершенном матче должен быть определен победитель!"
+          show-icon
+          class="alert-message"
+        />
+      </el-form>
+
+      <template #footer>
+        <span class="dialog-footer">
+          <el-button @click="setIsModal(false)" size="large">Отменить</el-button>
+          <el-button type="primary" @click="saveMatch" size="large" :loading="saving">
+            Сохранить
+          </el-button>
+        </span>
+      </template>
+    </el-dialog>
+  </el-card>
 </template>
 
 <script setup>
-import editImg from '@/assets/images/free-icon-edit-button-84380.png'
+import { ref, reactive, computed, watch } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
-import { reactive, ref, watch } from 'vue'
+import { ElMessage } from 'element-plus'
+import { Edit, Trophy } from '@element-plus/icons-vue'
 
 const TournamentStore = useTournamentStore()
 const props = defineProps({
@@ -105,22 +232,21 @@ const props = defineProps({
 })
 
 const isModal = ref(false)
+const saving = ref(false)
+const showWinnerAlert = ref(false)
+
 const editedMatch = reactive({
   id: '',
   score1: 0,
   score2: 0,
-  team1: {
-    ['Укажите название команды']: '',
-    technicalWin: false,
-  },
+  team1Id: null,
+  team2Id: null,
   team1technicalWin: false,
   team2technicalWin: false,
-  team2: {
-    ['Укажите название команды']: '',
-    technicalWin: false,
-  },
-  status: 'scheduled',
-  winner: '',
+})
+
+const maxScore = computed(() => {
+  return props.format === 'BO1' ? 1 : 2
 })
 
 const getTeamName = (team) => {
@@ -135,258 +261,284 @@ const getTeamAvatar = (team) => {
   return teamName.charAt(0) || '?'
 }
 
+const handleTeamClick = (team) => {
+  if (team?.ID) {
+    console.log('Клик по команде:', team.ID)
+  }
+}
+
 const setIsModal = (value) => {
-  if (value === true) {
+  if (value) {
     Object.assign(editedMatch, {
       id: props.match.id || '',
       score1: props.match.score1 || 0,
       score2: props.match.score2 || 0,
-      team1: {
-        ...props.match.team1,
-        technicalWin: props.match.team1?.technicalWin || false,
-      },
-      team2: {
-        ...props.match.team2,
-        technicalWin: props.match.team2?.technicalWin || false,
-      },
+      team1Id: props.match.team1?.ID || null,
+      team2Id: props.match.team2?.ID || null,
       team1technicalWin: props.match.team1TechnicalWin || false,
       team2technicalWin: props.match.team2TechnicalWin || false,
-      status: props.match.status || 'scheduled',
-      winner: props.match.winner || '',
     })
-    isModal.value = true
-  } else {
-    isModal.value = false
+    showWinnerAlert.value = false
+  }
+  isModal.value = value
+}
+
+const handleTeam1Change = (teamId) => {
+  const team = TournamentStore.findTeamById(teamId)
+  if (team) {
+    editedMatch.team1Id = teamId
   }
 }
 
-const saveMatch = () => {
+const handleTeam2Change = (teamId) => {
+  const team = TournamentStore.findTeamById(teamId)
+  if (team) {
+    editedMatch.team2Id = teamId
+  }
+}
+
+const saveMatch = async () => {
   if (editedMatch.team1technicalWin && editedMatch.team2technicalWin) {
-    alert('Не может быть двух технических побед одновременно!')
+    ElMessage.error('Не может быть двух технических побед одновременно!')
     return
   }
 
-  if (!editedMatch.winner) {
+  const isMatchCompleted = editedMatch.score1 > 0 || editedMatch.score2 > 0 ||
+    editedMatch.team1technicalWin || editedMatch.team2technicalWin
+
+  if (isMatchCompleted) {
+    let hasWinner = false
+
     if (editedMatch.team1technicalWin) {
-      editedMatch.winner = 'team1'
-      editedMatch.status = 'completed'
+      hasWinner = true
     } else if (editedMatch.team2technicalWin) {
-      editedMatch.winner = 'team2'
-      editedMatch.status = 'completed'
-    } else if (editedMatch.score1 > 0 || editedMatch.score2 > 0) {
-      if (props.format === 'BO1') {
-        if (editedMatch.score1 > editedMatch.score2) {
-          editedMatch.winner = 'team1'
-          editedMatch.status = 'completed'
-        } else if (editedMatch.score2 > editedMatch.score1) {
-          editedMatch.winner = 'team2'
-          editedMatch.status = 'completed'
-        } else {
-          alert('При завершенном матче должен быть определен победитель!')
-          return
-        }
-      } else {
-        if (editedMatch.score1 > editedMatch.score2 && editedMatch.score1 === 2) {
-          editedMatch.winner = 'team1'
-          editedMatch.status = 'completed'
-        } else if (editedMatch.score2 > editedMatch.score1 && editedMatch.score2 === 2) {
-          editedMatch.winner = 'team2'
-          editedMatch.status = 'completed'
-        } else {
-          alert('При завершенном матче должен быть определен победитель!')
-          return
-        }
+      hasWinner = true
+    } else if (props.format === 'BO1') {
+      if (editedMatch.score1 > editedMatch.score2 || editedMatch.score2 > editedMatch.score1) {
+        hasWinner = true
+      }
+    } else {
+      if (editedMatch.score1 === 2 || editedMatch.score2 === 2) {
+        hasWinner = true
       }
     }
-  }
-  handleMatchUpdate(editedMatch)
-  setIsModal(false)
-}
 
-const SaveEditTeam1 = (e) => {
-  const team = TournamentStore.findTeamById(e.target.value)
-  if (team) {
-    editedMatch.team1 = team
-  }
-}
-
-const SaveEditTeam2 = (e) => {
-  const team = TournamentStore.findTeamById(e.target.value)
-  if (team) {
-    editedMatch.team2 = team
-  }
-}
-
-const handleMatchUpdate = (updatedMatch) => {
-  TournamentStore.updateMatch(props.match.id, updatedMatch)
-}
-
-watch(
-  [() => editedMatch.team1technicalWin, () => editedMatch.team2technicalWin],
-  ([techWin1, techWin2]) => {
-    if (techWin1) {
-      editedMatch.team2technicalWin = false
-      editedMatch.score1 = 1
-      editedMatch.score2 = 0
-      editedMatch.winner = 'team1'
-      editedMatch.status = 'completed'
-    } else if (techWin2) {
-      editedMatch.team1technicalWin = false
-      editedMatch.score1 = 0
-      editedMatch.score2 = 1
-      editedMatch.winner = 'team2'
-      editedMatch.status = 'completed'
+    if (!hasWinner) {
+      showWinnerAlert.value = true
+      return
     }
-  },
-)
+  }
 
-watch([() => editedMatch.score1, () => editedMatch.score2], ([score1, score2]) => {
-  if (
-    editedMatch.status === 'completed' &&
-    !editedMatch.team1technicalWin &&
-    !editedMatch.team2technicalWin
-  ) {
-    if (score1 > score2) {
-      editedMatch.winner = 'team1'
-    } else if (score2 > score1) {
-      editedMatch.winner = 'team2'
-    } else {
-      editedMatch.winner = ''
-    }
+  saving.value = true
+
+  const updatedMatch = {
+    id: editedMatch.id,
+    score1: editedMatch.score1,
+    score2: editedMatch.score2,
+    team1: TournamentStore.findTeamById(editedMatch.team1Id),
+    team2: TournamentStore.findTeamById(editedMatch.team2Id),
+    team1TechnicalWin: editedMatch.team1technicalWin,
+    team2TechnicalWin: editedMatch.team2technicalWin,
+    status: isMatchCompleted ? 'completed' : 'scheduled',
+    winner: calculateWinner(),
+  }
+
+  try {
+    TournamentStore.updateMatch(props.match.id, updatedMatch)
+    ElMessage.success('Матч успешно обновлен!')
+    setIsModal(false)
+  } catch (error) {
+    ElMessage.error('Ошибка при сохранении матча')
+  } finally {
+    saving.value = false
+  }
+}
+
+const calculateWinner = () => {
+  if (editedMatch.team1technicalWin) return 'team1'
+  if (editedMatch.team2technicalWin) return 'team2'
+  if (props.format === 'BO1') {
+    return editedMatch.score1 > editedMatch.score2 ? 'team1' :
+           editedMatch.score2 > editedMatch.score1 ? 'team2' : ''
+  } else {
+    if (editedMatch.score1 === 2) return 'team1'
+    if (editedMatch.score2 === 2) return 'team2'
+    return ''
+  }
+}
+
+watch(() => editedMatch.team1technicalWin, (newValue) => {
+  if (newValue) {
+    editedMatch.team2technicalWin = false
+    editedMatch.score1 = 1
+    editedMatch.score2 = 0
+  }
+})
+
+watch(() => editedMatch.team2technicalWin, (newValue) => {
+  if (newValue) {
+    editedMatch.team1technicalWin = false
+    editedMatch.score1 = 0
+    editedMatch.score2 = 1
   }
 })
 </script>
 
 <style scoped lang="scss">
-.block-item-team-avatar {
-  width: 24px;
-  height: 24px;
-  font-size: 18px;
+:deep(.el-dialog) {
+  z-index: 2001 !important; /* Выше чем у Element Plus по умолчанию (2000) */
 }
 
-.tournament-match {
-  width: 100%;
-  max-width: 300px;
-  height: 70px;
-  padding: 5px 10px;
-  background-color: #fff;
-  border-radius: 15px;
+:deep(.el-overlay) {
+  z-index: 2000 !important;
+}
+.match-card {
+  position: relative;
+  min-width: 280px;
+  max-width: 350px;
+  transition: all 0.3s ease;
+  border: 2px solid transparent;
+
+  &.completed {
+    border-color: var(--el-color-success-light-5);
+    background: var(--el-color-success-light-9);
+
+    .match-divider {
+      :deep(.el-divider__text) {
+        background: var(--el-color-success-light-9);
+      }
+    }
+  }
+
+  :deep(.el-card__body) {
+    padding: 8px;
+  }
+}
+
+.match-content {
+  position: relative;
+}
+
+.team-container {
   display: flex;
   justify-content: space-between;
-  flex-direction: column;
-  font-weight: bold;
-  position: relative;
-  &::before {
-    content: '';
-    width: 100%;
-    height: 3px;
-    background-color: orange;
-    position: absolute;
-    top: calc(50% - 3px);
-    left: 0;
-  }
-  &.completed {
-    background: #f0f8f0;
-    border-color: #4caf50;
-  }
-  .team {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 5px;
-  }
-  .team-name {
-    flex-grow: 1;
-    text-align: start;
-  }
-  &:hover {
-    .edit-button {
-      display: block;
-    }
-  }
-  .edit-button {
-    position: absolute;
-    right: -11px;
-    top: 0;
-    width: 22px;
-    height: 22px;
-    display: none;
-    img {
-      background-size: cover;
-      width: 100%;
-      height: 100%;
-    }
-  }
-}
-
-.modal-edit-container {
-  position: absolute;
-  z-index: 1000;
-  top: -45%;
-  left: 0;
-  padding: 10px;
-  background-color: #ddd;
-  border-radius: 15px;
-  width: 270px;
-  display: none;
-  &.active {
-    display: block;
-  }
-  .edit-buttons {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    .main-button {
-      padding: 8px;
-      font-size: 16px;
-    }
-  }
-}
-.edit-form {
-  display: grid;
-  grid-template-columns: 150px 55px 35px;
-  gap: 5px;
-  text-align: start;
-  margin-bottom: 20px;
   align-items: center;
-
-  .form-input-text,
-  .input-team {
-    border-radius: 6px;
-    padding: 4px 10px;
-  }
-  .form-input-checkbox {
-    width: 25px;
-    height: 25px;
-    margin: 0 auto;
-  }
-}
-.team.winner {
-  font-weight: bold;
-  color: #4caf50;
-}
-
-.score {
-  font-weight: bold;
-  min-width: 20px;
-}
-
-.match-controls {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-  justify-content: center;
-}
-
-.match-controls button {
-  padding: 5px 10px;
-  border: 1px solid #ddd;
-  background: #f5f5f5;
-  border-radius: 4px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 8px;
   cursor: pointer;
+  transition: all 0.2s ease;
+
+  &:hover {
+    background: var(--el-fill-color-light);
+  }
+
+  &.winner {
+    background: var(--el-color-success-light-9);
+    border: 1px solid var(--el-color-success-light-5);
+
+    .team-name {
+      font-weight: 700;
+    }
+  }
 }
 
-.match-controls button:hover {
-  background: #e0e0e0;
+.team-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.team-avatar {
+  flex-shrink: 0;
+
+  .avatar-fallback {
+    font-weight: 600;
+    color: white;
+  }
+}
+
+.team-details {
+  flex: 1;
+  min-width: 0;
+
+  .team-name {
+    font-weight: 600;
+    color: var(--el-text-color-primary);
+    margin-bottom: 4px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.team-score {
+  flex-shrink: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.match-divider {
+  margin: 12px 0;
+
+  :deep(.el-divider__text) {
+    background: white;
+    padding: 0 12px;
+
+    .el-icon {
+      color: var(--el-color-warning);
+    }
+  }
+}
+
+.match-actions {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  z-index: 10;
+
+  .edit-button {
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  }
+}
+
+.dialog-subtitle {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--el-text-color-primary);
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+.team-select {
+  width: 100%;
+}
+
+.score-input {
+  width: 100%;
+
+  :deep(.el-input-number__decrease),
+  :deep(.el-input-number__increase) {
+    background: var(--el-fill-color-light);
+  }
+}
+
+.alert-message {
+  margin-top: 16px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 768px) {
+  .match-card {
+    min-width: auto;
+    max-width: 100%;
+  }
 }
 </style>

@@ -10,6 +10,15 @@ export default defineConfig({
     vue(),
     vueDevTools(),
   ],
+  server: {
+    host: true,      // Разрешить доступ из сети
+    port: 5173,      // Порт
+    strictPort: true, // Не менять порт если занят
+    hmr: {
+      host: 'srspu-esports.ru',
+      protocol: 'wss'
+    }
+  },
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url))

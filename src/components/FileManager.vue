@@ -1,13 +1,33 @@
 <template>
-  <div class="file-manager">
-    <div class="file-actions">
-      <button @click="exportBracket" :disabled="!canExport" class="export-btn">
-        <i>📤</i> Экспорт в файл
-      </button>
+  <el-card shadow="never" class="file-manager-card">
+    <template #header>
+      <div class="card-header">
+        <el-icon><FolderOpened /></el-icon>
+        <span>Управление файлами турнира</span>
+      </div>
+    </template>
 
-      <button @click="triggerImport" class="import-btn">
-        <i>📥</i> Импорт из файла
-      </button>
+    <el-space :size="16" wrap class="file-actions">
+      <el-button
+        type="success"
+        :icon="Upload"
+        @click="exportBracket"
+        :disabled="!canExport"
+        size="large"
+        class="action-button"
+      >
+        Экспорт в файл
+      </el-button>
+
+      <el-button
+        type="info"
+        :icon="Download"
+        @click="triggerImport"
+        size="large"
+        class="action-button"
+      >
+        Импорт из файла
+      </el-button>
 
       <input
         ref="fileInput"
@@ -17,67 +37,101 @@
         style="display: none"
       >
 
-      <button
+      <el-button
         v-if="hasQuickSave"
+        type="warning"
+        :icon="Lightning"
         @click="quickImport"
-        class="quick-import-btn"
-        title="Загрузить последний автосохраненный вариант"
+        size="large"
+        class="action-button"
       >
-        <i>⚡</i> Быстрая загрузка
-      </button>
+        Быстрая загрузка
+      </el-button>
 
-      <button
+      <el-button
+        type="primary"
+        :icon="Share"
         @click="generateShareLink"
         :disabled="!canExport"
-        class="share-btn"
-        title="Создать ссылку для быстрого доступа"
+        size="large"
+        class="action-button"
       >
-        <i>🔗</i> Поделиться
-      </button>
-    </div>
+        Поделиться
+      </el-button>
+    </el-space>
 
-    <!-- Drag & Drop зона -->
-    <div
-      class="drop-zone"
-      @dragover.prevent="onDragOver"
-      @dragleave.prevent="onDragLeave"
-      @drop.prevent="onDrop"
-      :class="{ 'dragover': isDragging }"
-      v-show="showDropZone"
+    <el-divider>
+      <el-icon><UploadFilled /></el-icon>
+    </el-divider>
+
+    <el-upload
+      drag
+      :auto-upload="false"
+      :on-change="handleFileUpload"
+      :show-file-list="false"
+      accept=".tournament,.json"
+      class="drop-zone-upload"
     >
-      <div class="drop-content">
-        <i>📁</i>
-        <p>Перетащите файл турнирной сетки сюда</p>
-        <p class="drop-hint">Поддерживаются файлы .tournament и .json</p>
+      <el-icon class="el-icon--upload"><upload-filled /></el-icon>
+      <div class="el-upload__text">
+        Перетащите файл турнирной сетки сюда или <em>нажмите для загрузки</em>
       </div>
-    </div>
+      <template #tip>
+        <div class="el-upload__tip">
+          Поддерживаются файлы .tournament и .json
+        </div>
+      </template>
+    </el-upload>
 
-    <!-- История импорта -->
     <div v-if="importHistory.length > 0" class="import-history">
-      <h4>Недавние импорты:</h4>
-      <div class="history-list">
-        <div
+      <el-divider>
+        <el-icon><Clock /></el-icon>
+        Недавние импорты
+      </el-divider>
+
+      <el-timeline>
+        <el-timeline-item
           v-for="item in importHistory"
           :key="item.timestamp"
-          class="history-item"
+          :timestamp="formatDate(item.timestamp)"
+          placement="top"
           @click="loadFromHistory(item)"
+          class="history-item"
         >
-          <span>{{ item.name }}</span>
-          <small>{{ formatDate(item.timestamp) }}</small>
-        </div>
-      </div>
+          <el-card shadow="hover" class="history-card">
+            <div class="history-content">
+              <div class="history-name">
+                <el-icon><Document /></el-icon>
+                <span>{{ item.name }}</span>
+              </div>
+              <el-tag size="small" type="info">
+                {{ formatRelativeTime(item.timestamp) }}
+              </el-tag>
+            </div>
+          </el-card>
+        </el-timeline-item>
+      </el-timeline>
     </div>
-  </div>
+  </el-card>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
 import { useTournamentStore } from '@/stores/tournament'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import {
+  FolderOpened,
+  Upload,
+  Download,
+  Lightning,
+  Share,
+  UploadFilled,
+  Clock,
+  Document
+} from '@element-plus/icons-vue'
 
 const tournamentStore = useTournamentStore()
 const fileInput = ref(null)
-const isDragging = ref(false)
-const showDropZone = ref(false)
 const importHistory = ref([])
 
 const canExport = computed(() => tournamentStore.bracket && tournamentStore.teamCount > 0)
@@ -85,15 +139,13 @@ const hasQuickSave = computed(() => !!localStorage.getItem('tournament_quick_exp
 
 onMounted(() => {
   loadImportHistory()
-
-  // Автосохранение при разгрузке страницы
   window.addEventListener('beforeunload', quickSave)
 })
 
 function loadImportHistory() {
   try {
     const history = JSON.parse(localStorage.getItem('tournament_import_history') || '[]')
-    importHistory.value = history.slice(-5) // Последние 5 импортов
+    importHistory.value = history.slice(-5)
   } catch (error) {
     console.error('Ошибка загрузки истории:', error)
   }
@@ -108,7 +160,7 @@ function saveToImportHistory(name) {
 
   let history = JSON.parse(localStorage.getItem('tournament_import_history') || '[]')
   history.unshift(historyItem)
-  history = history.slice(0, 10) // Храним только 10 последних
+  history = history.slice(0, 10)
 
   localStorage.setItem('tournament_import_history', JSON.stringify(history))
   loadImportHistory()
@@ -121,7 +173,20 @@ function formatDate(isoString) {
   })
 }
 
-// Экспорт
+function formatRelativeTime(isoString) {
+  const date = new Date(isoString)
+  const now = new Date()
+  const diffMs = now - date
+  const diffMins = Math.floor(diffMs / 60000)
+  const diffHours = Math.floor(diffMs / 3600000)
+  const diffDays = Math.floor(diffMs / 86400000)
+
+  if (diffMins < 60) return `${diffMins} мин. назад`
+  if (diffHours < 24) return `${diffHours} ч. назад`
+  if (diffDays < 7) return `${diffDays} дн. назад`
+  return date.toLocaleDateString('ru-RU')
+}
+
 async function exportBracket() {
   try {
     const defaultName = tournamentStore.bracket.type === 'single-elimination'
@@ -133,17 +198,14 @@ async function exportBracket() {
     const fileName = `${defaultName}_${tournamentStore.teamCount}команд_${Date.now()}.tournament`
 
     tournamentStore.exportBracketToFile(fileName)
-
-    // Автосохранение
     quickSave()
 
-    alert('Сетка успешно экспортирована!')
+    ElMessage.success('Сетка успешно экспортирована!')
   } catch (error) {
-    alert(`Ошибка экспорта: ${error.message}`)
+    ElMessage.error(`Ошибка экспорта: ${error.message}`)
   }
 }
 
-// Импорт
 function triggerImport() {
   fileInput.value.click()
 }
@@ -151,251 +213,260 @@ function triggerImport() {
 async function handleFileImport(event) {
   const file = event.target.files[0]
   if (!file) return
-
   await processFileImport(file)
-  event.target.value = '' // Сбрасываем input
+  event.target.value = ''
 }
 
-async function onDrop(event) {
-  isDragging.value = false
-  showDropZone.value = false
-
-  const file = event.dataTransfer.files[0]
-  if (!file) return
-
-  if (!file.name.match(/\.(tournament|json)$/i)) {
-    alert('Пожалуйста, выберите файл с расширением .tournament или .json')
-    return
-  }
-
-  await processFileImport(file)
+async function handleFileUpload(file) {
+  await processFileImport(file.raw)
 }
 
 async function processFileImport(file) {
   try {
-    if (!confirm('Загрузить сетку из файла? Текущие данные будут перезаписаны.')) {
-      return
-    }
+    await ElMessageBox.confirm(
+      'Загрузить сетку из файла? Текущие данные будут перезаписаны.',
+      'Подтверждение импорта',
+      {
+        confirmButtonText: 'Загрузить',
+        cancelButtonText: 'Отмена',
+        type: 'warning'
+      }
+    )
 
     await tournamentStore.importBracketFromFile(file)
-
-    // Сохраняем в историю
     saveToImportHistory(file.name)
-
-    // Автосохранение
     quickSave()
 
-    alert('Сетка успешно загружена из файла!')
+    ElMessage.success('Сетка успешно загружена из файла!')
   } catch (error) {
-    alert(`Ошибка импорта: ${error.message}`)
+    if (error !== 'cancel') {
+      ElMessage.error(`Ошибка импорта: ${error.message}`)
+    }
   }
 }
 
-function onDragOver() {
-  isDragging.value = true
-  showDropZone.value = true
-}
-
-function onDragLeave() {
-  isDragging.value = false
-  setTimeout(() => {
-    if (!isDragging.value) {
-      showDropZone.value = false
-    }
-  }, 100)
-}
-
-// Быстрые функции
 function quickSave() {
   if (canExport.value) {
     tournamentStore.quickExport()
   }
 }
 
-function quickImport() {
-  if (!confirm('Загрузить последнюю автосохраненную сетку?')) return
+async function quickImport() {
+  try {
+    await ElMessageBox.confirm(
+      'Загрузить последнюю автосохраненную сетку?',
+      'Быстрая загрузка',
+      {
+        confirmButtonText: 'Загрузить',
+        cancelButtonText: 'Отмена'
+      }
+    )
 
-  const result = tournamentStore.quickImport()
-  if (result) {
-    alert('Сетка загружена из автосохранения!')
-  } else {
-    alert('Нет данных автосохранения')
+    const result = tournamentStore.quickImport()
+    if (result) {
+      ElMessage.success('Сетка загружена из автосохранения!')
+    } else {
+      ElMessage.warning('Нет данных автосохранения')
+    }
+  } catch (error) {
+    if (error !== 'cancel') {
+      ElMessage.error('Ошибка быстрой загрузки')
+    }
   }
 }
 
-// Поделиться
 async function generateShareLink() {
   try {
     const link = tournamentStore.generateShareableLink()
 
     if (navigator.clipboard && navigator.clipboard.writeText) {
       await navigator.clipboard.writeText(link)
-      alert('Ссылка скопирована в буфер обмена!')
+      ElMessage.success('Ссылка скопирована в буфер обмена!')
     } else {
-      // Fallback для старых браузеров
       const textArea = document.createElement('textarea')
       textArea.value = link
       document.body.appendChild(textArea)
       textArea.select()
       document.execCommand('copy')
       document.body.removeChild(textArea)
-      alert('Ссылка скопирована в буфер обмена!')
+      ElMessage.success('Ссылка скопирована в буфер обмена!')
     }
   } catch (error) {
-    console.error('Ошибка копирования:', error)
+    ElMessage.error('Ошибка копирования ссылки')
   }
 }
 
-// Загрузка из истории
-function loadFromHistory(item) {
-  if (!confirm(`Загрузить сетку "${item.name}"?`)) return
-
+async function loadFromHistory(item) {
   try {
+    await ElMessageBox.confirm(
+      `Загрузить сетку "${item.name}"?`,
+      'Загрузка из истории',
+      {
+        confirmButtonText: 'Загрузить',
+        cancelButtonText: 'Отмена'
+      }
+    )
+
     const imported = JSON.parse(item.data)
     tournamentStore.restoreBracketFromImport(imported)
-    alert('Сетка загружена из истории!')
+    ElMessage.success('Сетка загружена из истории!')
   } catch (error) {
-    alert('Ошибка загрузки из истории')
+    if (error !== 'cancel') {
+      ElMessage.error('Ошибка загрузки из истории')
+    }
   }
 }
 </script>
 
-<style scoped>
-.file-manager {
-  padding: 16px;
-  background: #f8f9fa;
-  border-radius: 8px;
-  border: 1px solid #dee2e6;
+<style scoped lang="scss">
+.file-manager-card {
   margin: 20px 0;
+  border: 1px solid var(--el-border-color-light);
+
+  :deep(.el-card__header) {
+    padding: 16px 20px;
+    background: var(--el-fill-color-light);
+    border-bottom: 1px solid var(--el-border-color-light);
+  }
+}
+
+.card-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--el-text-color-primary);
+
+  .el-icon {
+    font-size: 20px;
+  }
 }
 
 .file-actions {
   display: flex;
-  gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 16px;
+  justify-content: space-between;
+  width: 100%;
 }
 
-button {
-  padding: 10px 16px;
-  border: 1px solid #ddd;
-  border-radius: 6px;
-  background: white;
-  cursor: pointer;
-  font-size: 14px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  transition: all 0.2s;
-}
+.drop-zone-upload {
+  margin: 24px 0;
 
-button:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-}
+  :deep(.el-upload) {
+    width: 100%;
+  }
 
-button:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
+  :deep(.el-upload-dragger) {
+    padding: 40px 20px;
+    border: 2px dashed var(--el-border-color);
+    border-radius: 8px;
+    background: var(--el-fill-color-light);
 
-.export-btn {
-  background: #28a745;
-  color: white;
-  border-color: #28a745;
-}
+    &:hover {
+      border-color: var(--el-color-primary);
+    }
+  }
 
-.import-btn {
-  background: #17a2b8;
-  color: white;
-  border-color: #17a2b8;
-}
+  .el-icon--upload {
+    font-size: 48px;
+    color: var(--el-text-color-placeholder);
+    margin-bottom: 16px;
+  }
 
-.quick-import-btn {
-  background: #ffc107;
-  color: #212529;
-  border-color: #ffc107;
-}
+  .el-upload__text {
+    font-size: 14px;
+    color: var(--el-text-color-regular);
+    margin-bottom: 8px;
 
-.share-btn {
-  background: #6f42c1;
-  color: white;
-  border-color: #6f42c1;
-}
+    em {
+      color: var(--el-color-primary);
+      font-style: normal;
+    }
+  }
 
-.drop-zone {
-  border: 2px dashed #adb5bd;
-  border-radius: 8px;
-  padding: 40px 20px;
-  text-align: center;
-  margin: 16px 0;
-  background: white;
-  transition: all 0.3s;
-}
-
-.drop-zone.dragover {
-  border-color: #007bff;
-  background: #e7f1ff;
-}
-
-.drop-content i {
-  font-size: 48px;
-  margin-bottom: 16px;
-  opacity: 0.7;
-}
-
-.drop-content p {
-  margin: 8px 0;
-  color: #495057;
-}
-
-.drop-hint {
-  font-size: 12px;
-  color: #6c757d;
+  .el-upload__tip {
+    font-size: 12px;
+    color: var(--el-text-color-secondary);
+  }
 }
 
 .import-history {
   margin-top: 24px;
-  padding-top: 16px;
-  border-top: 1px solid #dee2e6;
-}
-
-.import-history h4 {
-  margin: 0 0 12px 0;
-  font-size: 14px;
-  color: #495057;
-}
-
-.history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
 }
 
 .history-item {
+  cursor: pointer;
+
+  &:hover {
+    .history-card {
+      border-color: var(--el-color-primary);
+      transform: translateX(4px);
+    }
+  }
+}
+
+.history-card {
+  transition: all 0.3s ease;
+
+  :deep(.el-card__body) {
+    padding: 12px 16px;
+  }
+}
+
+.history-content {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 10px;
-  background: white;
-  border: 1px solid #e9ecef;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.2s;
+  gap: 12px;
 }
 
-.history-item:hover {
-  background: #f8f9fa;
-  border-color: #007bff;
+.history-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+
+  span {
+    font-weight: 500;
+    font-size: 14px;
+    color: var(--el-text-color-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .el-icon {
+    color: var(--el-color-info);
+    flex-shrink: 0;
+  }
 }
 
-.history-item span {
-  font-size: 13px;
-  font-weight: 500;
+:deep(.el-divider__text) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--el-text-color-secondary);
+
+  .el-icon {
+    font-size: 16px;
+  }
 }
 
-.history-item small {
-  font-size: 11px;
-  color: #6c757d;
+@media (max-width: 768px) {
+  .file-actions {
+    flex-direction: column;
+
+    .action-button {
+      width: 100%;
+    }
+  }
+
+  .history-content {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
 }
 </style>

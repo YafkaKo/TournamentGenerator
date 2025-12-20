@@ -1,6 +1,5 @@
 import { ref, computed, registerRuntimeCompiler } from 'vue'
 import { defineStore } from 'pinia'
-// import data from 'https://disk.yandex.ru/d/p-uN8P__nNemKw'
  import data from '@/data/data.json'
 import { TournamentGenerator } from '@/utils/tournamentGenerator'
 
@@ -26,20 +25,17 @@ function filteredByDiscipline(structuredData) {
 }
 
 export const useTournamentStore = defineStore('tournament', () => {
-  // Инициализация данных
   const StructuredData = ref(parseFormData(data))
   const TeamsCS2 = ref(filteredByDiscipline(StructuredData.value))
   const ChoicedTeams = ref([])
 
   const savedBrackets = ref([])
 
-  // Новые данные для турнирной сетки
   const bracket = ref(null)
   const selectedFormat = ref('BO1')
   const selectedBracketType = ref('single-elimination')
   const isLoading = ref(false)
 
-  // Computed свойства
   const teamCount = computed(() => ChoicedTeams.value.length)
 
   const isValidTeamCount = computed(() => {
@@ -47,7 +43,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     return TournamentGenerator.isValidTeamCount(count)
   })
 
-  // И добавьте информацию о структуре:
   const suggestedStructure = computed(() => {
     const count = teamCount.value
     return TournamentGenerator.getSuggestedStructure(count)
@@ -64,7 +59,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     { value: 'round-robin', label: 'Round Robin' },
   ]
 
-  // Actions
   function generateBracket() {
     if (ChoicedTeams.value.length < 2) {
       throw new Error('Необходимо минимум 2 команды')
@@ -96,7 +90,6 @@ export const useTournamentStore = defineStore('tournament', () => {
 
   function setFormat(format) {
     selectedFormat.value = format
-    // Перегенерировать сетку при изменении формата
     if (bracket.value) {
       generateBracket()
     }
@@ -190,7 +183,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     return exportData
   }
 
-  // Импорт сетки из файла
   async function importBracketFromFile(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader()
@@ -199,10 +191,8 @@ export const useTournamentStore = defineStore('tournament', () => {
         try {
           const importedData = JSON.parse(event.target.result)
 
-          // Валидация импортированного файла
           validateImportedData(importedData)
 
-          // Восстанавливаем данные
           await restoreBracketFromImport(importedData)
 
           resolve(importedData)
@@ -219,7 +209,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     })
   }
 
-  // Импорт из перетаскивания файла
   async function importBracketFromDrop(event) {
     event.preventDefault()
 
@@ -236,7 +225,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     return await importBracketFromFile(file)
   }
 
-  // Быстрый экспорт (минимум данных)
   function quickExport() {
     if (!bracket.value) return null
 
@@ -253,7 +241,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     return dataStr
   }
 
-  // Быстрый импорт
   function quickImport() {
     const saved = localStorage.getItem('tournament_quick_export')
     if (!saved) return null
@@ -276,16 +263,12 @@ export const useTournamentStore = defineStore('tournament', () => {
     return null
   }
 
-  // Вспомогательные функции
   function serializeBracketForExport(bracketData) {
-    // Создаем безопасную копию без циклических ссылок
     const serialized = JSON.parse(JSON.stringify(bracketData, (key, value) => {
-      // Заменяем команды на ID для предотвращения дублирования
       if (key === 'team1' || key === 'team2') {
         return value ? { ID: value.ID, name: value['Укажите название команды'] } : null
       }
 
-      // Удаляем временные ссылки, которые могут быть циклическими
       if (key === 'nextMatchId' || key === 'nextLosersMatchId') {
         return value
       }
@@ -304,7 +287,6 @@ export const useTournamentStore = defineStore('tournament', () => {
       members: team['Перечислите состав команды (игроки, тг @)'],
       discipline: team['Выберите дисциплину'],
       registeredAt: team['Timestamp'],
-      // Добавляем дополнительные поля если они есть
       ...(team['Дополнительная информация'] && {
         additionalInfo: team['Дополнительная информация']
       })
@@ -330,16 +312,13 @@ export const useTournamentStore = defineStore('tournament', () => {
   }
 
   async function restoreBracketFromImport(importedData) {
-    // Восстанавливаем команды
     const restoredTeams = importedData.teams.map(importedTeam => {
-      // Пытаемся найти оригинальную команду по ID
       const originalTeam = TeamsCS2.value.find(t => t.ID === importedTeam.ID)
 
       if (originalTeam) {
         return originalTeam
       }
 
-      // Если не нашли, создаем объект команды из импортированных данных
       return {
         ID: importedTeam.ID,
         'Выберите дисциплину': importedTeam.discipline || 'CS 2(5x5)',
@@ -354,10 +333,8 @@ export const useTournamentStore = defineStore('tournament', () => {
       }
     })
 
-    // Восстанавливаем сетку
     const restoredBracket = JSON.parse(JSON.stringify(importedData.bracket))
 
-    // Восстанавливаем ссылки на команды в матчах
     restoredBracket.matches.forEach(match => {
       if (match.team1 && match.team1.ID) {
         match.team1 = restoredTeams.find(t => t.ID === match.team1.ID) || match.team1
@@ -367,17 +344,14 @@ export const useTournamentStore = defineStore('tournament', () => {
       }
     })
 
-    // Обновляем данные в сторе
     ChoicedTeams.value = restoredTeams
     bracket.value = restoredBracket
     selectedFormat.value = importedData.tournament?.format || 'BO1'
     selectedBracketType.value = importedData.tournament?.bracketType || 'single-elimination'
 
-    // Восстанавливаем связи между матчами
     TournamentGenerator.restoreBracketConnections(restoredBracket)
   }
 
-  // Добавляем возможность поделиться сеткой (генерируем ссылку с данными)
   function generateShareableLink() {
     if (!bracket.value) return null
 
@@ -392,14 +366,12 @@ export const useTournamentStore = defineStore('tournament', () => {
     const jsonString = JSON.stringify(exportData)
     const base64String = btoa(encodeURIComponent(jsonString))
 
-    // Создаем URL с хэшем
     const url = new URL(window.location.href)
     url.hash = `#tournament=${base64String}`
 
     return url.toString()
   }
 
-  // Загрузка из URL
   function loadFromUrl() {
     try {
       const hash = window.location.hash
@@ -417,7 +389,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     }
   }
 
-  // Сохранение шаблонов
   function saveAsTemplate(name) {
     if (!bracket.value) return null
 
@@ -466,7 +437,6 @@ export const useTournamentStore = defineStore('tournament', () => {
     addAllTeams,
     clearAllTeams,
 
-    // Экспорт/импорт
     exportBracketToFile,
     importBracketFromFile,
     importBracketFromDrop,
